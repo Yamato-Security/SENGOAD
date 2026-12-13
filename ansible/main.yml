@@ -57,3 +57,4 @@
 - import_playbook: vulnerabilities.yml
 
 - import_playbook: reboot.yml
+- import_playbook: verify-iis.yml

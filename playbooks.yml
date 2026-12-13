@@ -16,6 +16,7 @@ NHA:
   - vulnerabilities.yml
   - sysmon.yml
   - wela.yml
+  - verify-iis.yml
 
 SCCM:
   - build.yml
@@ -48,6 +49,7 @@ SCCM:
   - sccm-client.yml
   - sysmon.yml
   - wela.yml
+  - verify-iis.yml
 
 GOAD-Mini:
   - build.yml
@@ -101,3 +103,4 @@ default:
   - vulnerabilities.yml
   - sysmon.yml
   - wela.yml
+  - verify-iis.yml

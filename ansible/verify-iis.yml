@@ -1,0 +1,13 @@
+---
+# Run after the scenario installs its web content and any final reboot.
+# Leave the IIS log ACLs intact. The application pool does not need write access.
+- name: Check IIS request logging after provisioning
+  hosts: iis
+  gather_facts: false
+  tags: iis
+  tasks:
+    - name: Verify that the Default Web Site writes W3C request logs
+      ansible.windows.win_powershell:
+        script: "{{ lookup('ansible.builtin.file', playbook_dir + '/roles/iis/files/Verify-IisRequestLogging.ps1') }}"
+      changed_when: false
+      when: iis_verify_request_logging | default(true) | bool
