@@ -1,6 +1,8 @@
 ---
-- name: Improve Windows event logging for WELA
+- name: Configure Windows auditing with WELA
   hosts: domain
   gather_facts: no
   roles:
-    - wela
+    # Keep AZUCHI on Windows defaults even when the WS01 extension inventory is loaded.
+    - role: wela
+      when: not (inventory_hostname == 'ws01' and 'extensions' in group_names)

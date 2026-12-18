@@ -1,0 +1,6 @@
+---
+# Update the version and the release ZIP's SHA-256 together.
+wela_version: '3.1.1'
+wela_zip_sha256: ebbb9803905811ca33f479e205f81599d23ab776f591d3ab920a59836622156a
+wela_archive: 'C:\Tools\WELA\wela-{{ wela_version }}.zip'
+wela_dir: 'C:\Tools\WELA\{{ wela_version }}'
