@@ -29,6 +29,30 @@ The purpose of this lab is to give pentesters a vulnerable Active directory envi
 > This lab is extremely vulnerable, do not reuse recipe to build your environment and do not deploy this environment on internet without isolation (this is a recommendation, use it as your own risk).<br>
 > This repository was build for pentest practice.
 
+## Windows audit logging
+
+The five base SENGOAD hosts use [WELA 3.1.1](https://github.com/Yamato-Security/WELA/releases/tag/v3.1.1).
+Provisioning applies the Yamato Security baseline and targeted file and registry auditing
+with `configure-sacl`. The default targets cover machine settings and user profiles.
+Optional high-volume targets stay off. On SHIRAKAWA, `configure-iis -Control AuditPolicy,Sacl`
+also audits existing ASP.NET registry keys and WinSxS targets without changing IIS request logging.
+
+The optional AZUCHI workstation (`ws01`) keeps its default Windows logging.
+The WELA and Sysmon playbooks skip it even when the extension inventory is loaded.
+
+To check coverage, open an elevated 64-bit PowerShell session on a base host.
+
+```powershell
+Set-Location C:\Tools\WELA\3.1.1
+.\WELA.ps1 audit-settings -Baseline YamatoSecurity
+.\WELA.ps1 audit-sacl
+# On SHIRAKAWA
+.\WELA.ps1 audit-iis
+```
+
+If an ASP.NET application first creates its keys after provisioning, rerun
+`.\WELA.ps1 configure-iis -Control AuditPolicy,Sacl -Auto` while its application pool is active.
+
 ## Licenses
 This lab use free Windows VM only (180 days). After that delay enter a license on each server or rebuild all the lab (may be it's time for an update ;))
 

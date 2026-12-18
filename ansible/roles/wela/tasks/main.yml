@@ -1,33 +1,35 @@
 ---
-# All Windows audit configuration is delegated to WELA (Yamato-Security/WELA) so there is a single,
-# maintained source of truth instead of hand-maintained auditpol / registry / wevtutil commands here.
-#   - configure      : audit policy (all detection subcategories), event-log sizes, PowerShell script-block
-#                      + module logging, command-line-in-process-creation, NTLM auditing, and - on domain
-#                      controllers - LDAP query logging (Directory Service 1644).
-#   - configure-sacl : enables the File System / Registry / Handle Manipulation subcategories and applies
-#                      TARGETED audit SACLs on the autostart/persistence registry keys and sensitive files
-#                      the Hayabusa/Sigma rules watch (machine-wide + per-user across all profiles), without
-#                      global object auditing.
-# Requires a WELA build that includes the 'configure-sacl' command (Yamato-Security/WELA#361).
-
-- name: Create WELA directory
+- name: Create the versioned WELA directory
   ansible.windows.win_file:
-    path: C:\Tools\WELA
+    path: "{{ wela_dir }}"
     state: directory
 
-- name: Download WELA
+- name: Download and verify the WELA release
   ansible.windows.win_get_url:
-    url: https://github.com/Yamato-Security/WELA/archive/refs/heads/main.zip
-    dest: C:\Tools\WELA\WELA.zip
+    url: "https://github.com/Yamato-Security/WELA/releases/download/v{{ wela_version }}/wela-{{ wela_version }}.zip"
+    dest: "{{ wela_archive }}"
+    checksum_algorithm: sha256
+    checksum: "{{ wela_zip_sha256 }}"
 
-- name: Extract WELA
+# The release ZIP contains WELA.ps1 and its matching config/ at the root.
+- name: Extract WELA and its audit targets together
   community.windows.win_unzip:
-    src: C:\Tools\WELA\WELA.zip
-    dest: C:\Tools\WELA
-    delete_archive: no
+    src: "{{ wela_archive }}"
+    dest: "{{ wela_dir }}"
 
-- name: Configure audit policy, log sizes and logging via WELA
-  ansible.windows.win_command: powershell.exe -ExecutionPolicy Bypass -File C:\Tools\WELA\WELA-main\WELA.ps1 configure -Auto
+- name: Apply the Yamato Security audit policy and event logging baseline
+  ansible.windows.win_command: >-
+    powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass
+    -File "{{ wela_dir }}\WELA.ps1" configure -Baseline YamatoSecurity -Auto
 
-- name: Apply targeted File System / Registry audit SACLs via WELA
-  ansible.windows.win_command: powershell.exe -ExecutionPolicy Bypass -File C:\Tools\WELA\WELA-main\WELA.ps1 configure-sacl -Auto
+- name: Configure targeted file and registry SACLs for the machine and user profiles
+  ansible.windows.win_command: >-
+    powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass
+    -File "{{ wela_dir }}\WELA.ps1" configure-sacl -Auto
+
+# WELA manages ASP.NET and WinSxS targets separately from its general SACL list.
+- name: Configure IIS audit policy and SACLs without changing request logging
+  ansible.windows.win_command: >-
+    powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass
+    -File "{{ wela_dir }}\WELA.ps1" configure-iis -Control AuditPolicy,Sacl -Auto
+  when: "'iis' in group_names"
